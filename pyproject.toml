@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "powerlore"
+version = "0.0.1"
+description = "Answers from the kernel-checked results of PowerLib."
+readme = "README.md"
+requires-python = ">=3.11.0"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2.0"]
+test = ["pytest>=7.0.0"]
+
+[project.scripts]
+powerlore = "powerlore.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/theorelec/PowerLore"
+Repository = "https://github.com/theorelec/PowerLore"
+Issues = "https://github.com/theorelec/PowerLore/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

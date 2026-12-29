@@ -1,0 +1,6 @@
+# The PowerLib release PowerLore reads. Empty until PowerLib ships PLI 1.0.
+[powerlib]
+repository = "https://github.com/theorelec/powerlib"
+release = ""
+pli = "1.0"
+manifest_sha256 = ""
