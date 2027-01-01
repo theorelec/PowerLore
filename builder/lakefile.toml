@@ -1,0 +1,14 @@
+name = "powerlore_builder"
+defaultTargets = ["powerlib-check"]
+
+# builder/build.py clones the PowerLib tag here, used as is.
+[[require]]
+name = "powerlib"
+path = "powerlib"
+
+[[lean_lib]]
+name = "PowerLoreBuilder"
+
+[[lean_exe]]
+name = "powerlib-check"
+root = "PowerLoreBuilder.Main"

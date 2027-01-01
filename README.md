@@ -15,12 +15,15 @@ PowerLore answers power-system questions from the kernel-checked results of Powe
 ## PowerLib
 
 [PowerLib](https://github.com/theorelec/powerlib) holds every definition, theorem and proof, in Lean 4.
-Each release publishes the PowerLib Interface (PLI): catalog, families, checkers and manifest.
-PowerLore reads only that interface. It contains no Lean and adds no mathematics.
+PowerLore builds the PowerLib Interface (PLI) from each PowerLib release tag, used as is: catalog, families, checkers and manifest.
+The runtime reads only that interface. It contains no Lean and adds no mathematics.
 
 ```
-PowerLib ──release──▶ PLI ──read──▶ PowerLore ──▶ people, agents
+PowerLib <tag> ──build──▶ PLI ──read──▶ PowerLore ──▶ people, agents
 ```
+
+With [elan](https://github.com/leanprover/elan) installed, install the project with `python -m pip install -e .`, then run `python builder/build.py <tag> <new dir>`.
+The builder reuses matching checkouts and caches. Use `--stage prepare`, `--stage checker` or `--stage catalog`, without an output directory, to run stages separately; only the full build assembles a PLI. Use `--refresh-dependencies` to restore missing dependency caches.
 
 Questions PowerLib cannot yet answer return as `GAP` and go back to PowerLib as issues.
 
@@ -29,7 +32,7 @@ Questions PowerLib cannot yet answer return as `GAP` and go back to PowerLib as 
 | Level | Meaning |
 |---|---|
 | K | Kernel-checked |
-| C | Compiled checker with a kernel-checked soundness theorem |
+| C | Compiled checker with a kernel-checked connection theorem |
 | N | Numerical or untrusted |
 | L | Language-model text |
 

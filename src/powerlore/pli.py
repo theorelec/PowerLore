@@ -36,7 +36,6 @@ class PLI:
         self.files: dict[str, str] = dict(self.manifest.get("files", {}))
         self._entries: dict[str, dict[str, Any]] | None = None
         self._families: dict[str, dict[str, Any]] | None = None
-        self._aliases: dict[str, str] | None = None
 
     def path(self, rel: str) -> Path:
         p = (self.root / rel).resolve()
@@ -69,32 +68,17 @@ class PLI:
         return json.loads(self.checked(rel).read_text(encoding="utf-8"))
 
     @property
+    def release(self) -> str:
+        return str(self.manifest.get("powerlib", {}).get("tag", ""))
+
+    @property
     def entries(self) -> dict[str, dict[str, Any]]:
         if self._entries is None:
-            self._entries = {}
-            for rel in sorted(self.files):
-                if rel.startswith("catalog/") and rel.endswith(".json"):
-                    for e in self._json(rel).get("entries", []):
-                        self._entries[e["id"]] = e
+            self._entries = {e["name"]: e for e in self._json("catalog.json").get("entries", [])}
         return self._entries
 
     @property
     def families(self) -> dict[str, dict[str, Any]]:
         if self._families is None:
-            data = self._json("families.json") if "families.json" in self.files else {}
-            self._families = {f["id"]: f for f in data.get("families", [])}
+            self._families = {f["name"]: f for f in self._json("families.json").get("families", [])}
         return self._families
-
-    @property
-    def aliases(self) -> dict[str, str]:
-        if self._aliases is None:
-            data = self._json("aliases.json") if "aliases.json" in self.files else {}
-            self._aliases = dict(data.get("aliases", {}))
-        return self._aliases
-
-    def resolve(self, ident: str) -> str:
-        seen = set()
-        while ident in self.aliases and ident not in seen:
-            seen.add(ident)
-            ident = self.aliases[ident]
-        return ident

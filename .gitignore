@@ -6,3 +6,8 @@ dist/
 .venv/
 .pytest_cache/
 pli/
+builder/powerlib/
+builder/.lake/
+builder/lake-manifest.json
+builder/lean-toolchain
+builder/export.json

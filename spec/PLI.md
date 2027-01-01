@@ -1,16 +1,14 @@
 # PowerLib Interface 1.0 (draft)
 
-Produced by every PowerLib release build. Never committed to PowerLib. Read by PowerLore.
+Built by PowerLore's `builder/` from a tagged PowerLib release, used as is. Read by the PowerLore runtime.
 
 ## Layout
 
 ```
 pli.json
-catalog/<shard>.json
+catalog.json
 families.json
-aliases.json
-admission.ok
-checkers/<platform>/<program>
+checkers/<platform>/powerlib-check
 ```
 
 All paths are relative to the directory holding `pli.json`.
@@ -20,34 +18,40 @@ All paths are relative to the directory holding `pli.json`.
 ```json
 {
   "pli": "1.0",
-  "powerlib": { "version": "0.1.0", "commit": "<sha>", "lean": "v4.37.1", "mathlib": "<sha>" },
-  "files": { "catalog/Passive.json": "<sha256>", "families.json": "<sha256>" }
+  "powerlib": { "tag": "<tag>", "commit": "<sha>" },
+  "toolchain": "<lean-toolchain>",
+  "dependencies": { "mathlib": "<rev>" },
+  "files": { "catalog.json": "<sha256>", "families.json": "<sha256>" }
 }
 ```
 
+`toolchain` and `dependencies` are copied from the tag's `lean-toolchain` and `lake-manifest.json`.
 `files` lists every other file with its SHA-256. The manifest hash is the SHA-256 of `pli.json`.
 
-## catalog
+## catalog.json
+
+Every explicitly TMIO-classified PowerLib theorem in the public import. `kind` comes from the
+TMIO registry; the independent foundation/domain classification is exported as `class` when present.
 
 ```json
 {
   "entries": [
     {
-      "id": "powerlib.Passive.RL.chain_eq_semantics",
-      "module": "PowerLib.Passive.RL",
-      "kind": "TM",
-      "class": "domain",
-      "statement": "<pretty-printed type>",
-      "claim": { "family": "Passive.RL", "relation": "exact" },
-      "scope": "<module header: Scope or Model boundary>",
-      "source": "<module header: Source>",
-      "axioms": ["propext", "Classical.choice", "Quot.sound"]
+      "name": "PowerLib.Linear.Rational.accepted_eq_den",
+      "kind": "T-M",
+      "module": "PowerLib.Linear.Rational",
+      "universes": [],
+      "type": "<pretty-printed type>",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "relation": "="
     }
   ]
 }
 ```
 
-`id` is stable. `kind` is one of `T M TM MI IO`. `class` is `foundation` or `domain`. `claim` is the parsed `connection%` conclusion when present.
+`name` is the Lean name. `kind` is a registry label: `T M T-M M-I I-O`. `relation` is present when
+the theorem's `connection%` certificate is an equality (`=`) or an order (`≤`, which includes `⊆`).
+It is read from the certificate, never from the text.
 
 ## families.json
 
@@ -55,19 +59,14 @@ All paths are relative to the directory holding `pli.json`.
 {
   "families": [
     {
-      "id": "Passive.RL",
-      "properties": ["contractive"],
-      "submission": {
-        "R": { "unit": "ohm", "type": "rational" },
-        "L": { "unit": "H", "type": "rational" }
-      },
+      "name": "PowerLib.Linear.Rational.family",
+      "submission": { "A": { "unit": "1/s", "type": "rational_matrix" } },
       "boundary": "<model boundary text>",
-      "checkers": [
+      "checks": [
         {
-          "id": "rl.contractive",
-          "property": "contractive",
-          "criterion": "exact",
-          "soundness": "powerlib.Interface.RL.check_sound",
+          "name": "PowerLib.Linear.Rational.Requirement.accepted",
+          "connection": "PowerLib.Linear.Rational.accepted_eq_den",
+          "properties": { "flow.contractive": {} },
           "programs": { "linux-x86_64": "checkers/linux-x86_64/powerlib-check" }
         }
       ]
@@ -76,31 +75,38 @@ All paths are relative to the directory holding `pli.json`.
 }
 ```
 
-A rational is a string `p` or `p/q`. `criterion` is `exact` (converse proved) or `sound`.
+A check decides one decidable requirement of the family, `name`. `connection` is the TMIO theorem
+comparing `realize meets {name}` with `den s` for each sentence `s` of `properties`; the builder has
+Lean's kernel check every such instance. `properties` maps a sentence to the schema of its
+parameters, for example `"flow.decay": { "a": { "unit": "1/s", "type": "rational" } }`.
 
-## aliases.json
-
-```json
-{ "aliases": { "<old id>": "<new id>" } }
-```
+A value has a `type` (`rational` or `rational_matrix`) and a UCUM `unit` (`1` for dimensionless and
+per-unit quantities). A rational is `p` or `p/q`. Submissions may also use finite decimals; they are
+normalized to `p` or `p/q`.
+The CLI parses JSON numeric decimals exactly. MCP clients send decimals as strings; binary
+floating-point values are rejected because their original decimal text is no longer available.
 
 ## Checker protocol
 
 Input on stdin:
 
 ```json
-{ "checker": "rl.contractive", "submission": { "R": "2", "L": "1" } }
+{ "checker": "PowerLib.Linear.Rational.Requirement.accepted", "property": "flow.contractive",
+  "submission": { "A": [["-1", "0"], ["0", "-2"]] }, "parameters": {} }
 ```
 
 Output on stdout:
 
 ```json
-{ "verdict": "pass", "diagnostics": [ { "condition": "0 < R", "value": "2" } ] }
+{ "verdict": "pass", "diagnostics": [], "input": { "A": [["-1", "0"], ["0", "-2"]] } }
 ```
 
-`verdict` is `pass`, `fail` or `invalid`. Exit code 0 for all three.
+`verdict` is `pass`, `fail` or `invalid`. Exit code 0 for all three. `input` is the canonical input
+the program reconstructed from the submission; the runtime rejects a pass or fail for a different input.
 
 ## Mapping
+
+The criterion is read from the check's connection: `=` is `exact`, `≤` is `sound`.
 
 | verdict | criterion | status | level |
 |---|---|---|---|
@@ -108,3 +114,9 @@ Output on stdout:
 | fail | exact | REFUTED | C |
 | fail | sound | NOT_ESTABLISHED | C |
 | invalid | any | REJECTED | — |
+
+## Levels
+
+C: the compiled program in the PLI. K: the same `input` replayed with `decide +kernel` at the tag
+and toolchain `pli.json` records, for example
+`example : PowerLib.Linear.Synthesis.accepts !![-1, 0; 0, -2] = true := by decide +kernel`.
