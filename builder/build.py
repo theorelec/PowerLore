@@ -124,17 +124,19 @@ def build(tag: str, out: Path | None, stage: str = "all", refresh_dependencies: 
         print("Reusing matching pinned dependencies and precompiled Mathlib cache", flush=True)
     if stage == "prepare":
         return
+    # Lean work runs first and back to back, so the page cache keeps the oleans it shares; the
+    # checker's native objects, compiled by the C compiler alone, come last.
     if stage in ("checker", "all"):
-        print("Typechecking checker contracts before native object generation", flush=True)
-        _run("lake", "build", "+PowerLoreBuilder.Admission:olean", "+PowerLoreBuilder.Main:olean")
-        print("Building the checker and its model dependencies", flush=True)
+        print("Typechecking checker contracts", flush=True)
+        _run("lake", "build", "+PowerLoreBuilder:olean")
+    if stage in ("catalog", "all"):
+        print("Building the full public catalog environment", flush=True)
+        _run("lake", "build", "+PowerLib:olean", "+PowerLoreBuilder:olean")
+        _run("lake", "env", "lean", "Export.lean")
+    if stage in ("checker", "all"):
+        print("Compiling and linking the checker", flush=True)
         _run("lake", "build", "powerlib-check")
-    if stage == "checker":
-        return
-    print("Building the full public catalog environment", flush=True)
-    _run("lake", "build", "+PowerLib:olean", "+PowerLoreBuilder.Admission:olean")
-    _run("lake", "env", "lean", "Export.lean")
-    if stage == "catalog":
+    if stage != "all":
         return
     powerlib = {"tag": tag, "commit": commit}
     export = json.loads((HERE / "export.json").read_text(encoding="utf-8"))

@@ -11,4 +11,4 @@ name = "PowerLoreBuilder"
 
 [[lean_exe]]
 name = "powerlib-check"
-root = "PowerLoreBuilder.Main"
+root = "PowerLoreBuilder"

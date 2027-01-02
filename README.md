@@ -24,6 +24,7 @@ PowerLib <tag> ──build──▶ PLI ──read──▶ PowerLore ──▶ 
 
 With [elan](https://github.com/leanprover/elan) installed, install the project with `python -m pip install -e .`, then run `python builder/build.py <tag> <new dir>`.
 The builder reuses matching checkouts and caches. Use `--stage prepare`, `--stage checker` or `--stage catalog`, without an output directory, to run stages separately; only the full build assembles a PLI. Use `--refresh-dependencies` to restore missing dependency caches.
+On a machine with little memory, build serially with `LEAN_NUM_THREADS=1 python builder/build.py ...`: Lake then runs one process at a time, and each Lean process uses one thread.
 
 Questions PowerLib cannot yet answer return as `GAP` and go back to PowerLib as issues.
 

@@ -1,8 +1,8 @@
 import PowerLib
-import PowerLoreBuilder.Admission
+import PowerLoreBuilder
 
 /-! Write `export.json`: the catalog from PowerLib's theorem registry and the families of
-`PowerLoreBuilder.Checks`. Run by `build.py` as `lake env lean Export.lean`. -/
+`PowerLoreBuilder`. Run by `build.py` as `lake env lean Export.lean`. -/
 
 open Lean Elab Command PowerLore
 
